@@ -12,6 +12,7 @@ groups=()
 makedepends=(pandoc git)
 checkdepends=()
 optdepends=(
+  'brightnessctl: used by dm-lights'
   'didyoumean: used by dm-dictionary'
   'translate-shell: used by dm-dictionary'
   'libnotify: used by dm-logout'

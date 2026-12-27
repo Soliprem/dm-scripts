@@ -2,7 +2,7 @@
 #
 # Script name: dm-lights
 # Description: A tool to manage your backlights
-# Dependencies: light dmenu fzf rofi
+# Dependencies: brightnessctl dmenu fzf rofi
 # GitLab: https://www.gitlab.com/dwt1/dmscripts
 # License: https://www.gitlab.com/dwt1/dmscripts/LICENSE
 # Contributors: HostGrady
@@ -46,7 +46,7 @@ main() {
     )
 
     while :; do
-        _prompt="$(light -G)"
+        _prompt="$(brightnessctl -m -c backlight | cut -d, -f4)"
         res="$(printf "%s\n" "${options[@]}" | ${MENU} "What do you want to do (current brightness: ${_prompt})")"
 
         # This probably is bad practice but I don't really care for now
@@ -56,7 +56,7 @@ main() {
         "+"*)
             value="${res/+/}"
             echo "$value"
-            if ! light -A "$value"; then
+            if ! brightnessctl -q -c backlight set "+${value}%"; then
                 notify-send "dm-lights" "Hey, you probably need to add yourself to the video group and then reboot (or you didn't put a number)"
                 exit 1
             fi
@@ -64,7 +64,7 @@ main() {
         "-"*)
             value="${res/-/}"
             echo "$value"
-            if ! light -U "$value"; then
+            if ! brightnessctl -q -c backlight set "${value}%-"; then
                 notify-send "dm-lights" "Hey, you probably need to add yourself to the video group and then reboot (or you didn't put a number)"
                 exit 1
             fi
@@ -73,7 +73,7 @@ main() {
         "set")
             value="$(printf "0\n25\n50\n75\n100\n" | ${MENU} "What value")"
             echo "$value"
-            if ! light -S "$value"; then
+            if ! brightnessctl -q -c backlight set "${value}%"; then
                 notify-send "dm-lights" "Hey, you probably need to add yourself to the video group and then reboot (or you didn't put a number)"
                 exit 1
             fi

@@ -13,6 +13,16 @@ let
   x11Deps = deps: if displayServer == "x11" || displayServer == "both" then deps else [ ];
   waylandDeps = deps: if displayServer == "wayland" || displayServer == "both" then deps else [ ];
 
+  # didyoumean 1.1.4 vendors wl-clipboard-rs 0.4.1, which newer rustc rejects
+  # (it infers `!` instead of `()`). Drop this once nixpkgs' didyoumean builds
+  # again; the sed is a no-op if the code is already fixed.
+  didyoumean = pkgs.didyoumean.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      find "$cargoDepsCopy" -path '*/wl-clipboard-rs-0.4.1/src/copy.rs' -exec \
+        sed -i 's/let result: Result<_, _> = results/let result: Result<(), _> = results/' {} +
+    '';
+  });
+
   scriptDeps = {
     dm-bookman = with pkgs; [ sqlite ];
     dm-colpick = with pkgs; (x11Deps [ xclip ] ++ waylandDeps [ wl-clipboard ]);
@@ -39,7 +49,7 @@ let
         ++ waylandDeps [ wl-clipboard ]
       );
     dm-kill = with pkgs; [ procps ];
-    dm-lights = with pkgs; [ light ];
+    dm-lights = with pkgs; [ brightnessctl ];
     dm-logout = with pkgs; [
       systemd
       libnotify
@@ -53,7 +63,7 @@ let
         ]
         ++ x11Deps [
           maim
-          xorg.xrandr
+          xrandr
           xclip
         ]
       );
@@ -156,14 +166,13 @@ stdenv.mkDerivation {
     cp config/config $out/share/dmscripts/config
 
     substituteInPlace $out/bin/_dm-helper.sh \
-      --replace "/etc/dmscripts/config" "$out/share/dmscripts/config"
+      --replace-fail "/etc/dmscripts/config" "$out/share/dmscripts/config"
 
     # Need scripts to be able to find the helper
-    for script in $out/bin/*;
+    for script in $out/bin/dm-*;
     do
       substituteInPlace "$script" \
-        --replace 'source "_dm-helper.sh"' "source $out/bin/_dm-helper.sh" \
-        --replace 'source ./_dm-helper.sh' "source $out/bin/_dm-helper.sh"
+        --replace-fail 'source ./_dm-helper.sh' "source $out/bin/_dm-helper.sh"
     done
   '';
   postFixup = ''
